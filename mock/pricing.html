@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Pricing | Black Ore (mock)</title>
+  <style>
+    body { font-family: sans-serif; max-width: 720px; margin: 2rem auto; }
+    label { display: block; margin-top: 1rem; }
+    input { display: block; font-size: 1rem; padding: .25rem; }
+    .results p { font-size: 1.25rem; }
+  </style>
+</head>
+<body>
+  <h1>Pricing</h1>
+  <p>Enterprise-grade AI for the tax profession. Plans tailored to your firm.</p>
+
+  <!-- Local replica of the pricing-page ROI calculator, used by `pytest --mock`
+       to verify the test suite offline. Deliberately performs no input
+       validation, mirroring the defect the bug-marked test documents. -->
+  <section id="roi-calculator" aria-labelledby="roi-heading">
+    <h2 id="roi-heading">Calculate your ROI</h2>
+
+    <label for="returns">Federal returns prepared per year</label>
+    <input type="number" id="returns" name="returns" value="500">
+
+    <label for="hours">Preparer hours per return</label>
+    <input type="number" id="hours" name="hours" value="4">
+
+    <label for="rate">Fully-loaded hourly cost (USD)</label>
+    <input type="number" id="rate" name="rate" value="90">
+
+    <div class="results" aria-live="polite">
+      <p>Hours saved per year: <strong id="hours-saved">—</strong></p>
+      <p>Estimated annual savings: <strong id="dollars-saved">—</strong></p>
+    </div>
+  </section>
+
+  <script>
+    const TIME_SAVED_RATIO = 0.9; // "up to 90% of tax prep time"
+    const inputs = ['returns', 'hours', 'rate'].map(id => document.getElementById(id));
+
+    function recompute() {
+      const [returns, hours, rate] = inputs.map(el => parseFloat(el.value) || 0);
+      const hoursSaved = returns * hours * TIME_SAVED_RATIO;
+      const dollarsSaved = hoursSaved * rate;
+      document.getElementById('hours-saved').textContent =
+        hoursSaved.toLocaleString('en-US', { maximumFractionDigits: 0 });
+      document.getElementById('dollars-saved').textContent =
+        '$' + dollarsSaved.toLocaleString('en-US', { maximumFractionDigits: 0 });
+    }
+
+    inputs.forEach(el => el.addEventListener('input', recompute));
+    recompute();
+  </script>
+</body>
+</html>
