@@ -1,0 +1,91 @@
+[
+  {
+    "name": "home",
+    "path": "/",
+    "title_pattern": "black ore",
+    "heading_pattern": "tax|ai|black ore",
+    "content_keywords": ["tax"],
+    "min_internal_links": 5
+  },
+  {
+    "name": "pricing",
+    "path": "/pricing",
+    "title_pattern": "pricing",
+    "heading_pattern": "pricing|roi|plan",
+    "content_keywords": ["pricing"],
+    "min_internal_links": 3
+  },
+  {
+    "name": "company",
+    "path": "/company",
+    "title_pattern": "black ore|financial services",
+    "heading_pattern": "black ore|financial|tax|compan",
+    "content_keywords": ["financial"],
+    "min_internal_links": 3
+  },
+  {
+    "name": "security",
+    "path": "/security",
+    "title_pattern": "secur",
+    "heading_pattern": "secur",
+    "content_keywords": ["security"],
+    "min_internal_links": 3
+  },
+  {
+    "name": "news",
+    "path": "/news",
+    "title_pattern": "news",
+    "heading_pattern": "news",
+    "content_keywords": ["news"],
+    "min_internal_links": 4
+  },
+  {
+    "name": "1040-automation",
+    "path": "/1040-automation",
+    "title_pattern": "1040",
+    "heading_pattern": "1040|individual",
+    "content_keywords": ["1040"],
+    "min_internal_links": 3
+  },
+  {
+    "name": "1065-automation",
+    "path": "/1065-automation",
+    "title_pattern": "1065",
+    "heading_pattern": "1065|partnership",
+    "content_keywords": ["1065"],
+    "min_internal_links": 3
+  },
+  {
+    "name": "1041-automation",
+    "path": "/1041-automation",
+    "title_pattern": "1041",
+    "heading_pattern": "1041|trust|estate",
+    "content_keywords": ["1041"],
+    "min_internal_links": 3
+  },
+  {
+    "name": "schedule-a-call",
+    "path": "/schedule-a-call",
+    "title_pattern": "demo|schedule",
+    "heading_pattern": "demo|schedule|call",
+    "content_keywords": ["demo"],
+    "min_internal_links": 3,
+    "expect_form": true
+  },
+  {
+    "name": "privacy-policy",
+    "path": "/privacy-policy",
+    "title_pattern": "privacy",
+    "heading_pattern": "privacy",
+    "content_keywords": ["information"],
+    "min_internal_links": 2
+  },
+  {
+    "name": "terms-of-service",
+    "path": "/terms-of-service",
+    "title_pattern": "terms",
+    "heading_pattern": "terms",
+    "content_keywords": ["terms"],
+    "min_internal_links": 2
+  }
+]

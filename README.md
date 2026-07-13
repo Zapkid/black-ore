@@ -54,9 +54,18 @@ environment doesn't provide (e.g. no API on prod) skip automatically.
 
 ## Data-driven tests
 
-`tests/ui/test_roi_calculator_ddt.py` runs one test per case in
-`data/roi_cases.json`. **See `data/README.md`** for the schema and how to
-add or modify cases — no code changes needed.
+- `tests/ui/test_roi_calculator_ddt.py` runs one test per case in
+  `data/roi_cases.json`.
+- `tests/ui/test_site_pages.py` runs a smoke battery (loads + title +
+  heading, layout + links, on-topic content, lead-capture form where
+  expected) against **every public page** registered in
+  `data/pages.json` — home, pricing, company, security, news, the
+  1040/1065/1041 product pages, schedule-a-call, and the legal pages.
+  The mock server renders registered pages automatically, so covering a
+  new page is a registry entry, not code.
+
+**See `data/README.md`** for both schemas and how to add cases — no code
+changes needed.
 
 ## Integrations
 

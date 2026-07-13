@@ -3,6 +3,27 @@
 Files in this folder feed parametrized ("data-driven") tests. Each case
 becomes its own test in reports, named after the case.
 
+## `pages.json` → `tests/ui/test_site_pages.py`
+
+The registry of public site pages. Every entry gets the full smoke
+battery (loads + title + heading, layout + links, content), and the mock
+server renders each registered page automatically — so covering a new
+page is just adding an entry:
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `name` | yes | Unique slug; becomes the test id |
+| `path` | yes | URL path, e.g. `/security` |
+| `title_pattern` | yes | Case-insensitive regex the `<title>` must match |
+| `heading_pattern` | yes | Regex a visible h1/h2 must match |
+| `content_keywords` | yes | Words that must appear in the page body |
+| `min_internal_links` | yes | Minimum same-site links on the page |
+| `expect_form` | no | `true` if visitors must be able to submit details |
+
+Note: the mock renders each page from the **first alternative** of the
+title/heading patterns (e.g. `"demo|schedule"` → "Demo"), so keep the
+most canonical wording first.
+
 ## `roi_cases.json` → `tests/ui/test_roi_calculator_ddt.py`
 
 One JSON object per case:

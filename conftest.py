@@ -16,7 +16,6 @@ with no external network.
 """
 
 import http.server
-import json
 import os
 import re
 import threading
@@ -26,12 +25,12 @@ import allure
 import pytest
 
 from config.environments import ENVIRONMENTS, resolve
+from mock.server import MockSiteHandler
 from utilities import linear_reporter
 from utilities.logger import get_logger
 
 log = get_logger("suite")
 
-MOCK_DIR = Path(__file__).parent / "mock"
 SCREENSHOT_DIR = Path(__file__).parent / "test-results"
 
 
@@ -48,32 +47,6 @@ def pytest_addoption(parser):
 # Environment resolution and the mock server
 # --------------------------------------------------------------------------
 
-class _MockHandler(http.server.SimpleHTTPRequestHandler):
-    """Local stand-in for the product: pricing page plus a /health API."""
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(MOCK_DIR), **kwargs)
-
-    def do_GET(self):
-        if self.path.split("?")[0].rstrip("/") == "/health":
-            body = json.dumps({"status": "ok", "service": "black-ore-mock"}).encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-            return
-        super().do_GET()
-
-    def translate_path(self, path):
-        if path.split("?")[0].rstrip("/") in ("", "/pricing"):
-            return str(MOCK_DIR / "pricing.html")
-        return super().translate_path(path)
-
-    def log_message(self, *args):
-        pass
-
-
 @pytest.fixture(scope="session")
 def env_config(pytestconfig):
     config = resolve(pytestconfig.getoption("--env"))
@@ -81,7 +54,7 @@ def env_config(pytestconfig):
         yield config
         return
 
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _MockHandler)
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), MockSiteHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     url = f"http://127.0.0.1:{server.server_address[1]}"
