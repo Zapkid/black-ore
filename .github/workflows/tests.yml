@@ -1,0 +1,49 @@
+name: ROI calculator tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      live:
+        description: "Also run the suite against https://blackore.ai"
+        type: boolean
+        default: false
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          playwright install --with-deps chromium
+
+      # The suite runs against the bundled mock so CI needs no access to
+      # blackore.ai. The bug-marked test is excluded here…
+      - name: Run suite (mock, known defects excluded)
+        run: pytest --mock -m "not bug" -v
+
+      # …and asserted separately: it documents a real defect, so CI stays
+      # green only while it keeps failing. When validation ships and this
+      # step turns red, drop the bug marker and fold the test into the
+      # step above.
+      - name: Known-defect test still fails as documented
+        run: |
+          if pytest --mock -m bug -v; then
+            echo "::error::Bug-marked test passed — the defect appears fixed. Remove its bug marker."
+            exit 1
+          fi
+
+      - name: Run suite against live site
+        if: ${{ inputs.live }}
+        run: pytest -m "not bug" -v
