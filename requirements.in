@@ -1,0 +1,15 @@
+# Direct dependencies. The installable lockfile is requirements.txt,
+# generated with hashes so installs can't be swapped for tampered
+# artifacts and versions never drift:
+#
+#   pip install pip-tools
+#   pip-compile --generate-hashes --strip-extras -o requirements.txt requirements.in
+#
+# To upgrade (deliberately, after reviewing changelogs):
+#   pip-compile --upgrade --generate-hashes --strip-extras -o requirements.txt requirements.in
+pytest
+playwright
+pytest-playwright
+allure-pytest
+qase-pytest
+requests

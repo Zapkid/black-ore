@@ -1,65 +1,100 @@
-# Black Ore ROI Calculator — Playwright + pytest suite
+# Black Ore test automation
 
-End-to-end tests for the ROI calculator on
-[https://blackore.ai/pricing](https://blackore.ai/pricing), written with
-[Playwright for Python](https://playwright.dev/python/) and pytest.
+End-to-end test infrastructure for [blackore.ai](https://blackore.ai) —
+UI (Playwright), API, and database layers under one pytest suite, with
+Allure reporting, Qase TestOps publishing, and automatic Linear bug
+filing for failures.
+
+## Layout
+
+```
+config/         environment profiles (prod / staging / mock)
+pages/          page objects (BasePage + one class per page)
+workflows/      business flows composing page objects (Allure steps live here)
+utilities/      logging, parsing, Linear bug reporter
+api/            HTTP client for API tests
+db/             database client for DB tests
+data/           data-driven test cases (+ README on adding cases)
+tests/ui|api|db test suites per layer
+mock/           offline replica of the product for --env mock
+```
 
 ## Setup
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install --require-hashes -r requirements.txt
 playwright install chromium
 ```
 
 ## Running
 
 ```bash
-pytest                 # against the live site (https://blackore.ai/pricing)
-pytest --headed        # watch the browser
-pytest --mock          # against the bundled offline replica (mock/pricing.html)
-pytest -m "not bug"    # skip the known-defect test (see below)
-pytest --base-url https://staging.blackore.ai   # any other environment
+pytest --env mock          # fully offline: local page replica, /health API, sqlite DB
+pytest --env prod          # against https://blackore.ai (default)
+pytest --env staging       # staging profile (see config/environments.py)
+pytest -m ui               # one layer only: ui / api / db
+pytest -m "not bug"        # skip the known-defect test (see below)
+BASE_URL=https://pr-42.preview.blackore.ai pytest   # ad-hoc target override
 ```
 
-If Playwright's managed browsers can't be installed (locked-down CI), point
-the suite at an existing Chromium binary:
+Environments live in `config/environments.py`; `BASE_URL`, `API_URL` and
+`DATABASE_URL` variables override any profile. Layers that an
+environment doesn't provide (e.g. no API on prod) skip automatically.
 
-```bash
-PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chromium pytest
-```
+## Reports and evidence
 
-## Test coverage
+- **Allure**: results collect in `allure-results/`; view with
+  `allure serve allure-results`. Tests carry feature/story/severity and
+  business-level steps (from `workflows/`) — detailed without locator noise.
+- **Screenshots**: every failed UI test saves a full-page screenshot to
+  `test-results/` and attaches it to its Allure report.
+- **Terminal**: live one-line-per-action logs (suite banner, per-test
+  start/outcome, page actions) via `log_cli` — see pytest.ini.
 
-`tests/test_roi_calculator.py`:
+## Data-driven tests
 
-| Test | What it checks |
-| --- | --- |
-| `test_calculator_is_present` | The pricing page renders an ROI calculator with input controls and numeric results |
-| `test_defaults_produce_sane_results` | Default inputs yield positive, well-formed, plausible numbers (no NaN/Infinity) |
-| `test_results_react_to_input_changes` | Editing an input recomputes the displayed results |
-| `test_more_workload_means_more_savings` | Doubling the workload driver strictly increases the estimate |
-| `test_unreasonably_large_inputs_are_validated` | **Known defect — expected to FAIL.** See below |
+`tests/ui/test_roi_calculator_ddt.py` runs one test per case in
+`data/roi_cases.json`. **See `data/README.md`** for the schema and how to
+add or modify cases — no code changes needed.
 
-### The intentionally failing test
+## Integrations
+
+- **Qase TestOps** (project *Black Ore*): set the
+  `QASE_TESTOPS_API_TOKEN` secret and results publish automatically from
+  CI (`QASE_PROJECT_CODE` repo variable overrides the default project
+  code `BO`). Locally: `QASE_MODE=testops QASE_TESTOPS_API_TOKEN=... pytest`.
+  Defaults live in `qase.config.json` with mode `off`, so runs without a
+  token are unaffected.
+- **Linear** (team *RKade*): set the `LINEAR_API_KEY` secret and every
+  failing test opens a bug titled `[auto] Failing test: <test id>` —
+  exactly once: if an issue with that title already exists, it is reused,
+  and its URL is attached to the test's Allure report. See
+  `utilities/linear_reporter.py`.
+
+## Dependency locking
+
+`requirements.txt` is compiled from `requirements.in` with
+`pip-compile --generate-hashes`: every package (including transitive) is
+pinned to an exact version **and** SHA-256 hashes, so installs can never
+silently pick up a newer or tampered release. GitHub Actions are pinned
+to full commit SHAs for the same reason. Upgrades are deliberate:
+re-compile, review the diff, commit.
+
+## The intentionally failing test
 
 `test_unreasonably_large_inputs_are_validated` (marked `@pytest.mark.bug`)
 documents missing input validation: typing an unreasonably large value
 (10¹⁵) into a calculator field should be rejected, clamped, or flagged —
-instead the calculator accepts it and projects absurd results
-(quadrillion-dollar savings), which undermines trust in the estimate. The
-test asserts the *correct* behavior, so it fails today and will start
-passing once validation ships. Exclude it from a run with `-m "not bug"`.
+instead the calculator accepts it and projects absurd results. The test
+asserts the *correct* behavior, so it fails today and will start passing
+once validation ships. CI runs it in a separate step that expects the
+failure, and flips red when the defect is fixed so the marker gets removed.
 
-## Design notes
+## CI
 
-- `tests/pages/roi_calculator.py` is a page object that locates the
-  calculator heuristically (a heading mentioning ROI/savings/calculator,
-  promoted to the nearest container holding form controls), so the suite
-  tolerates cosmetic markup changes. If stable `data-testid` hooks are
-  added to the page, tighten the locators there.
-- `mock/pricing.html` is a minimal local replica of the calculator served
-  by `pytest --mock` (see `conftest.py`). It deliberately performs no
-  input validation, mirroring the live defect, so the whole suite —
-  including the expected failure — can be exercised without network
-  access.
+`.github/workflows/tests.yml` runs on pushes to `main` and PRs against
+the mock environment (no external network needed), uploads Allure results
+and failure screenshots as artifacts, and activates the Qase/Linear
+integrations when their secrets are configured. `workflow_dispatch` lets
+you target `prod` or `staging` on demand.

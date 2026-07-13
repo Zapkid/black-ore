@@ -1,0 +1,18 @@
+{
+  "mode": "off",
+  "fallback": "off",
+  "environment": "local",
+  "testops": {
+    "project": "BO",
+    "api": {
+      "host": "qase.io"
+    },
+    "run": {
+      "title": "Automated test run",
+      "complete": true
+    },
+    "batch": {
+      "size": 100
+    }
+  }
+}

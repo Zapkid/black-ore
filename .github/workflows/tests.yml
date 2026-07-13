@@ -1,4 +1,8 @@
-name: ROI calculator tests
+# Actions are pinned to full commit SHAs (verified against the upstream
+# tags listed in the comments) so a compromised or force-moved tag can't
+# inject code into this pipeline. When bumping, verify the new SHA with:
+#   git ls-remote https://github.com/<action>.git refs/tags/<tag>
+name: Test suite
 
 on:
   push:
@@ -6,44 +10,63 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
-      live:
-        description: "Also run the suite against https://blackore.ai"
-        type: boolean
-        default: false
+      env:
+        description: "Environment profile to test against"
+        type: choice
+        options: [mock, prod, staging]
+        default: mock
+
+permissions:
+  contents: read
 
 jobs:
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    env:
+      TEST_ENV: ${{ inputs.env || 'mock' }}
+      # Linear: set the LINEAR_API_KEY secret to auto-open (deduplicated)
+      # bugs in team RKade for failing tests.
+      LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+      # Qase: set QASE_TESTOPS_API_TOKEN to publish results to the
+      # "Black Ore" TestOps project (code via QASE_PROJECT_CODE variable).
+      QASE_MODE: ${{ secrets.QASE_TESTOPS_API_TOKEN != '' && 'testops' || 'off' }}
+      QASE_TESTOPS_API_TOKEN: ${{ secrets.QASE_TESTOPS_API_TOKEN }}
+      QASE_TESTOPS_PROJECT: ${{ vars.QASE_PROJECT_CODE || 'BO' }}
+      QASE_ENVIRONMENT: ${{ inputs.env || 'mock' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
           cache: pip
 
-      - name: Install dependencies
+      - name: Install locked dependencies
         run: |
-          pip install -r requirements.txt
+          pip install --require-hashes -r requirements.txt
           playwright install --with-deps chromium
 
-      # The suite runs against the bundled mock so CI needs no access to
-      # blackore.ai. The bug-marked test is excluded here…
-      - name: Run suite (mock, known defects excluded)
-        run: pytest --mock -m "not bug" -v
+      - name: Run suite (known defects excluded)
+        run: pytest --env "$TEST_ENV" -m "not bug" -v --clean-alluredir
 
-      # …and asserted separately: it documents a real defect, so CI stays
-      # green only while it keeps failing. When validation ships and this
-      # step turns red, drop the bug marker and fold the test into the
-      # step above.
+      # The bug-marked test documents a real defect, so CI stays green
+      # only while it keeps failing. When validation ships and this step
+      # turns red, drop the bug marker and fold the test into the step
+      # above. Failures here still open/refresh the deduplicated Linear bug.
       - name: Known-defect test still fails as documented
         run: |
-          if pytest --mock -m bug -v; then
+          if pytest --env "$TEST_ENV" -m bug -v; then
             echo "::error::Bug-marked test passed — the defect appears fixed. Remove its bug marker."
             exit 1
           fi
 
-      - name: Run suite against live site
-        if: ${{ inputs.live }}
-        run: pytest -m "not bug" -v
+      - name: Upload Allure results and failure screenshots
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: test-artifacts
+          path: |
+            allure-results
+            test-results
+          if-no-files-found: ignore

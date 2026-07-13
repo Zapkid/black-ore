@@ -1,0 +1,34 @@
+[
+  {
+    "name": "solo-practitioner",
+    "description": "Small practice, low volume, modest hourly cost",
+    "inputs": [150, 3, 65],
+    "min_savings": 1000,
+    "max_savings": 1000000,
+    "expected_savings_mock": 26325
+  },
+  {
+    "name": "small-firm",
+    "description": "Typical small CPA firm",
+    "inputs": [500, 4, 90],
+    "min_savings": 10000,
+    "max_savings": 5000000,
+    "expected_savings_mock": 162000
+  },
+  {
+    "name": "mid-size-firm",
+    "description": "Mid-size firm with complex returns",
+    "inputs": [2500, 5, 120],
+    "min_savings": 100000,
+    "max_savings": 50000000,
+    "expected_savings_mock": 1350000
+  },
+  {
+    "name": "high-volume-low-touch",
+    "description": "High return volume, quick simple returns",
+    "inputs": [10000, 1, 45],
+    "min_savings": 50000,
+    "max_savings": 20000000,
+    "expected_savings_mock": 405000
+  }
+]

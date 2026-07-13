@@ -1,26 +1,18 @@
-"""Playwright tests for the ROI calculator on https://blackore.ai/pricing.
-
-Run against the live site (default) or the bundled mock (``--mock``):
-
-    pytest                # hits https://blackore.ai/pricing
-    pytest --mock         # hits a local replica; verifies the suite itself
+"""Behavioral tests for the ROI calculator on /pricing.
 
 ``test_unreasonably_large_inputs_are_validated`` is EXPECTED TO FAIL: it
-documents that the calculator accepts absurd input without validation and
-renders nonsensical results. It should start passing once input
-validation ships. Deselect it with ``-m "not bug"``.
+documents that the calculator accepts absurd input without validation
+and renders nonsensical results. Deselect it with ``-m "not bug"``.
 """
 
 import re
 
+import allure
 import pytest
-from playwright.sync_api import Locator, Page
+from playwright.sync_api import Locator
 
-from pages.roi_calculator import (
-    BROKEN_OUTPUT_RE,
-    RoiCalculatorPage,
-    parse_numbers,
-)
+from pages.pricing_page import RoiCalculatorPage, describe_control
+from utilities.parsing import BROKEN_OUTPUT_RE, parse_numbers
 
 # An input no tax firm could plausibly mean: a quadrillion of anything.
 UNREASONABLY_LARGE = 10**15
@@ -33,19 +25,6 @@ SANE_OUTPUT_MAX = 1e12
 VALIDATION_MESSAGE_RE = re.compile(
     r"invalid|too (?:large|high|many|big)|maximum|exceed|out of range", re.I
 )
-
-
-@pytest.fixture
-def roi(page: Page) -> RoiCalculatorPage:
-    return RoiCalculatorPage(page).open()
-
-
-def _describe(control: Locator, index: int) -> str:
-    for attr in ("aria-label", "name", "id", "placeholder"):
-        value = control.get_attribute(attr)
-        if value:
-            return f"input[{attr}={value!r}]"
-    return f"input #{index}"
 
 
 def _bounded_values(control: Locator, low: float, high: float) -> tuple[float, float]:
@@ -69,9 +48,13 @@ def _has_visible_validation(roi: RoiCalculatorPage) -> bool:
     return bool(VALIDATION_MESSAGE_RE.search(roi.text()))
 
 
+@pytest.mark.ui
+@allure.feature("Pricing page")
+@allure.story("ROI calculator")
 class TestRoiCalculator:
+    @allure.title("The pricing page exposes an ROI calculator")
+    @allure.severity(allure.severity_level.BLOCKER)
     def test_calculator_is_present(self, roi: RoiCalculatorPage):
-        """The pricing page exposes an ROI calculator with controls and results."""
         assert roi.section.count() > 0, (
             "No ROI calculator found on /pricing — expected a section with a "
             "heading mentioning ROI/savings/calculator that contains inputs."
@@ -80,8 +63,9 @@ class TestRoiCalculator:
         assert roi.inputs.count() > 0, "ROI calculator has no input controls"
         assert roi.output_values(), "ROI calculator renders no numeric results"
 
+    @allure.title("Default inputs produce sane, well-formed results")
+    @allure.severity(allure.severity_level.CRITICAL)
     def test_defaults_produce_sane_results(self, roi: RoiCalculatorPage):
-        """With untouched defaults the calculator shows well-formed numbers."""
         text = roi.text()
         assert not BROKEN_OUTPUT_RE.search(text), (
             f"Calculator renders broken values with default inputs:\n{text}"
@@ -93,8 +77,9 @@ class TestRoiCalculator:
             f"Default results are implausibly large: {values}"
         )
 
+    @allure.title("Editing an input recomputes the results")
+    @allure.severity(allure.severity_level.CRITICAL)
     def test_results_react_to_input_changes(self, roi: RoiCalculatorPage):
-        """Editing an input recomputes the displayed results."""
         control = roi.inputs.first
         low, high = _bounded_values(control, 100, 500)
 
@@ -105,11 +90,12 @@ class TestRoiCalculator:
 
         assert before != after, (
             f"Results did not change after moving "
-            f"{_describe(control, 0)} from {low} to {high}"
+            f"{describe_control(control, 0)} from {low} to {high}"
         )
 
+    @allure.title("More workload means a strictly larger estimate")
+    @allure.severity(allure.severity_level.CRITICAL)
     def test_more_workload_means_more_savings(self, roi: RoiCalculatorPage):
-        """Doubling the first driver strictly increases the savings estimate."""
         control = roi.inputs.first
         low, high = _bounded_values(control, 100, 200)
 
@@ -119,13 +105,15 @@ class TestRoiCalculator:
         increased = max(roi.output_values(), default=0)
 
         assert increased > baseline, (
-            f"Raising {_describe(control, 0)} from {low} to {high} did not "
-            f"increase the estimate (before={baseline}, after={increased})"
+            f"Raising {describe_control(control, 0)} from {low} to {high} did "
+            f"not increase the estimate (before={baseline}, after={increased})"
         )
 
     @pytest.mark.bug
+    @allure.title("KNOWN DEFECT: unreasonably large inputs are not validated")
+    @allure.severity(allure.severity_level.NORMAL)
     def test_unreasonably_large_inputs_are_validated(self, roi: RoiCalculatorPage):
-        """KNOWN DEFECT — EXPECTED TO FAIL until input validation ships.
+        """EXPECTED TO FAIL until input validation ships.
 
         Typing an absurd value (10^15) into a calculator field should be
         rejected, clamped to a sane maximum, or flagged with a validation
@@ -141,8 +129,8 @@ class TestRoiCalculator:
         violations = []
         for i in range(controls.count()):
             control = controls.nth(i)
-            name = _describe(control, i)
-            roi.set_input(control, UNREASONABLY_LARGE)
+            name = describe_control(control, i)
+            roi.set_input(control, UNREASONABLY_LARGE, index=i)
 
             accepted = parse_numbers(control.input_value() or "")
             value_kept = accepted and accepted[0] > SANE_INPUT_MAX

@@ -8,52 +8,27 @@ adds stable ``data-testid`` hooks, tighten the locators here.
 
 import re
 
-from playwright.sync_api import Locator, Page
+from playwright.sync_api import Locator
+
+from pages.base_page import BasePage
+from utilities.parsing import parse_numbers
 
 ROI_HEADING_RE = re.compile(
     r"\b(roi|return on investment|calculat(e|or)|savings?)\b", re.I
 )
 
-# Matches "$1,234.56", "1,234", "12.5", optionally with a k/M/B suffix.
-NUMBER_RE = re.compile(r"\$?\s*(\d[\d,]*(?:\.\d+)?)\s*([kKmMbB])?\b")
 
-_SUFFIX = {"k": 1e3, "m": 1e6, "b": 1e9}
-
-# Anything a currency/number readout should never contain.
-BROKEN_OUTPUT_RE = re.compile(r"NaN|Infinity|undefined|null|[eE]\+\d", re.A)
-
-
-def parse_numbers(text: str) -> list[float]:
-    """Extract every human-formatted number from a blob of text."""
-    values = []
-    for digits, suffix in NUMBER_RE.findall(text):
-        value = float(digits.replace(",", ""))
-        if suffix:
-            value *= _SUFFIX[suffix.lower()]
-        values.append(value)
-    return values
+def describe_control(control: Locator, index: int) -> str:
+    """A stable human-readable name for an input, for logs and assertions."""
+    for attr in ("aria-label", "name", "id", "placeholder"):
+        value = control.get_attribute(attr)
+        if value:
+            return f"input[{attr}={value!r}]"
+    return f"input #{index}"
 
 
-class RoiCalculatorPage:
+class RoiCalculatorPage(BasePage):
     PATH = "/pricing"
-
-    def __init__(self, page: Page):
-        self.page = page
-
-    def open(self) -> "RoiCalculatorPage":
-        self.page.goto(self.PATH, wait_until="domcontentloaded")
-        self.page.wait_for_load_state("networkidle")
-        self._dismiss_cookie_banner()
-        return self
-
-    def _dismiss_cookie_banner(self) -> None:
-        consent = self.page.get_by_role(
-            "button", name=re.compile(r"^(accept|agree|allow|got it|ok)\b", re.I)
-        ).first
-        try:
-            consent.click(timeout=2_000)
-        except Exception:
-            pass  # No banner — nothing to do.
 
     @property
     def section(self) -> Locator:
@@ -78,8 +53,9 @@ class RoiCalculatorPage:
             "input[type='number'], input[type='text'], input:not([type])"
         )
 
-    def set_input(self, control: Locator, value: float) -> None:
+    def set_input(self, control: Locator, value: float, index: int = 0) -> None:
         """Set a control's value the way the app's framework will notice."""
+        self.log.info("Setting %s to %s", describe_control(control, index), value)
         rendered = format(value, "f").rstrip("0").rstrip(".")
         if control.evaluate("el => el.type") == "range":
             # fill() rejects range inputs; go through the native setter so
