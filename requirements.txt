@@ -22,6 +22,10 @@ attrs==26.1.0 \
     # via
     #   allure-python-commons
     #   qase-python-commons
+axe-playwright-python==0.1.7 \
+    --hash=sha256:8699e904466cc2206fa2fa414b4d59aab68e34ba8449c6d082896ca1950440e2 \
+    --hash=sha256:f0f3d59061abbaee9990d0309f855210ec8fd6ca5bf076f39210289ac0961258
+    # via -r requirements.in
 certifi==2026.6.17 \
     --hash=sha256:024c88eeec92ca068db80f02b8b07c9cef7b9fe261d1d535abfd5abd6f6af432 \
     --hash=sha256:2227dcbaafe0d2f59279d1762ddddc37783ed4354594f194ffc31d20f41fc3db
@@ -243,6 +247,7 @@ playwright==1.61.0 \
     --hash=sha256:ff138c3a604f69911e9d42fd036e55c2a171e5616edf04c1e7f60a2a285540b0
     # via
     #   -r requirements.in
+    #   axe-playwright-python
     #   pytest-playwright
 pluggy==1.6.0 \
     --hash=sha256:7dcc130b76258d33b90f61b658791dede3486c3e6bfb003ee5c9bfb396dd22f3 \

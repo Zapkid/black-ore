@@ -13,3 +13,4 @@ pytest-playwright
 allure-pytest
 qase-pytest
 requests
+axe-playwright-python

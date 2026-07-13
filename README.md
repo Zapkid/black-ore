@@ -15,7 +15,7 @@ utilities/      logging, parsing, Linear bug reporter
 api/            HTTP client for API tests
 db/             database client for DB tests
 data/           data-driven test cases (+ README on adding cases)
-tests/ui|api|db test suites per layer
+tests/ui|api|db|a11y  test suites per layer
 mock/           offline replica of the product for --env mock
 ```
 
@@ -33,7 +33,7 @@ playwright install chromium
 pytest --env mock          # fully offline: local page replica, /health API, sqlite DB
 pytest --env prod          # against https://blackore.ai (default)
 pytest --env staging       # staging profile (see config/environments.py)
-pytest -m ui               # one layer only: ui / api / db
+pytest -m ui               # one layer only: ui / api / db / a11y
 pytest -m "not bug"        # skip the known-defect test (see below)
 BASE_URL=https://pr-42.preview.blackore.ai pytest   # ad-hoc target override
 ```
@@ -66,6 +66,15 @@ environment doesn't provide (e.g. no API on prod) skip automatically.
 
 **See `data/README.md`** for both schemas and how to add cases — no code
 changes needed.
+
+## Accessibility
+
+`tests/a11y/test_accessibility.py` scans every registered page with
+[axe-core](https://github.com/dequelabs/axe-core) against WCAG 2.1 A/AA.
+Critical/serious violations fail the test (and auto-open a Linear bug
+like any failure); moderate/minor findings are logged and attached to
+the Allure report as advisories, so the suite stays actionable without
+going red over cosmetic issues. Run just this layer with `pytest -m a11y`.
 
 ## Integrations
 
