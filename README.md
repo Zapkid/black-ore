@@ -1,9 +1,12 @@
 # Black Ore test automation
 
 End-to-end test infrastructure for [blackore.ai](https://blackore.ai) —
-UI (Playwright), API, and database layers under one pytest suite, with
-Allure reporting, Qase TestOps publishing, and automatic Linear bug
-filing for failures.
+UI, accessibility, performance, security, API, and database layers under
+one pytest suite, with Allure reporting, Qase TestOps publishing, and
+automatic Linear bug filing for failures.
+
+**Read `docs/TEST_STRATEGY.md` first** — it explains what runs when, the
+severity/triage policy, and how to add coverage.
 
 ## Layout
 
@@ -12,10 +15,11 @@ config/         environment profiles (prod / staging / mock)
 pages/          page objects (BasePage + one class per page)
 workflows/      business flows composing page objects (Allure steps live here)
 utilities/      logging, parsing, Linear bug reporter
-api/            HTTP client for API tests
+api/            HTTP client + JSON Schema contracts (api/schemas/)
 db/             database client for DB tests
-data/           data-driven test cases (+ README on adding cases)
-tests/ui|api|db|a11y  test suites per layer
+data/           data registries: pages, ROI cases, perf budgets (+ README)
+docs/           test strategy
+tests/ui|api|db|a11y|perf|security   test suites per layer
 mock/           offline replica of the product for --env mock
 ```
 
@@ -33,7 +37,7 @@ playwright install chromium
 pytest --env mock          # fully offline: local page replica, /health API, sqlite DB
 pytest --env prod          # against https://blackore.ai (default)
 pytest --env staging       # staging profile (see config/environments.py)
-pytest -m ui               # one layer only: ui / api / db / a11y
+pytest -m ui               # one layer only: ui / api / db / a11y / perf / security
 pytest -m "not bug"        # skip the known-defect test (see below)
 BASE_URL=https://pr-42.preview.blackore.ai pytest   # ad-hoc target override
 ```
@@ -75,6 +79,42 @@ Critical/serious violations fail the test (and auto-open a Linear bug
 like any failure); moderate/minor findings are logged and attached to
 the Allure report as advisories, so the suite stays actionable without
 going red over cosmetic issues. Run just this layer with `pytest -m a11y`.
+
+## Performance budgets
+
+`tests/perf/test_performance.py` measures every registered page with the
+browser's Performance API — load time, Largest Contentful Paint, page
+weight, and request count — and asserts each against the budgets in
+`data/performance_budgets.json` (a `default` block plus per-page
+`overrides`). Tuning a budget is a data change. Measured metrics attach
+to every Allure report, pass or fail, so regressions are visible as
+trends before they breach. `pytest -m perf`.
+
+## Link integrity
+
+`tests/ui/test_links.py` collects every internal link from every
+registered page, dedupes destinations, and requests each one — any
+4xx/5xx fails with a report of which pages link to the broken URL.
+External links are deliberately excluded (third-party bot-blocking is
+flake, not signal).
+
+## Security checks
+
+`tests/security/test_security_headers.py` asserts the site models the
+security posture Black Ore sells: required hardening headers
+(`X-Content-Type-Options`, clickjacking protection, HSTS on https) fail
+when missing; defense-in-depth headers (CSP, Referrer-Policy,
+Permissions-Policy) are logged as advisories. It also checks the
+`Server` header leaks no software version and that error pages leak no
+stack traces. The mock server implements the same policy, so the
+expectations are executable documentation. `pytest -m security`.
+
+## API contracts
+
+Response shapes are captured as JSON Schemas in `api/schemas/` and
+enforced by `tests/api/test_contracts.py` — a backend change that
+renames a field or changes a type fails the contract test before any
+client breaks. Add one schema + one test per endpoint as the API grows.
 
 ## Integrations
 

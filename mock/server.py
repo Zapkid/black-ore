@@ -56,9 +56,29 @@ def _render_page(entry: dict) -> bytes:
     return html.encode()
 
 
+SECURITY_HEADERS = {
+    # The mock models the security posture the real site is tested against
+    # (see tests/security/). Keep in sync with the expectations there.
+    "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'",
+}
+
+
 class MockSiteHandler(http.server.SimpleHTTPRequestHandler):
+    # Don't advertise server software/versions (tests/security checks this).
+    server_version = "BlackOreMock"
+    sys_version = ""
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(MOCK_DIR), **kwargs)
+
+    def end_headers(self):
+        for name, value in SECURITY_HEADERS.items():
+            self.send_header(name, value)
+        super().end_headers()
 
     def do_GET(self):
         path = self.path.split("?")[0].rstrip("/") or "/"

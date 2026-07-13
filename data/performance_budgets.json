@@ -1,0 +1,14 @@
+{
+  "default": {
+    "max_load_ms": 5000,
+    "max_lcp_ms": 4000,
+    "max_transfer_kb": 3000,
+    "max_requests": 100
+  },
+  "overrides": {
+    "home": {
+      "max_lcp_ms": 4500,
+      "max_transfer_kb": 4000
+    }
+  }
+}

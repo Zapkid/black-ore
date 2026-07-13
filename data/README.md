@@ -24,6 +24,24 @@ Note: the mock renders each page from the **first alternative** of the
 title/heading patterns (e.g. `"demo|schedule"` → "Demo"), so keep the
 most canonical wording first.
 
+Registered pages are also picked up automatically by the accessibility
+scans (`tests/a11y/`), performance budgets (`tests/perf/`), and the
+internal-link crawler (`tests/ui/test_links.py`).
+
+## `performance_budgets.json` → `tests/perf/test_performance.py`
+
+Thresholds for the per-page performance tests:
+
+- `default` — the budget applied to every page: `max_load_ms`
+  (navigation `loadEventEnd`), `max_lcp_ms` (Largest Contentful Paint),
+  `max_transfer_kb` (document + subresources), `max_requests`.
+- `overrides.<page-name>` — partial budget overriding `default` for one
+  page (keyed by the page's `name` in `pages.json`).
+
+Loosen or tighten a budget by editing the JSON; the change applies on
+the next run. Keep budgets honest: they should encode the experience a
+prospect deserves, not whatever the site currently does.
+
 ## `roi_cases.json` → `tests/ui/test_roi_calculator_ddt.py`
 
 One JSON object per case:
